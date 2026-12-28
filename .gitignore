@@ -1,0 +1,7 @@
+/build/
+/CMakeFiles/
+CMakeCache.txt
+CMakeUserPresets.json
+
+/.vscode/
+.DS_Store
