@@ -2,6 +2,8 @@
 
 An interactive terminal monitor written in C++23. Watch CPU, memory and disk usage, then switch to a live process list without leaving the terminal. The monitor keeps collecting data while you scroll or type a command.
 
+![System Monitor showing live resource usage, then sorting and filtering running processes](assets/demo.gif)
+
 ## Build and run
 
 You need macOS, a C++23 compiler and standard library with support for `std::jthread` and `std::format`, CMake 3.22+ and Conan 2. Run the monitor in an interactive terminal.
