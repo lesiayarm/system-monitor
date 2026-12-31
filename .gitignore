@@ -5,3 +5,5 @@ CMakeUserPresets.json
 
 /.vscode/
 .DS_Store
+
+.cache/

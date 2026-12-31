@@ -1,6 +1,5 @@
 BasedOnStyle: LLVM
 IndentWidth: 4
-# Preserve manual line breaks in calls and lambdas.
 ColumnLimit: 0
 BreakBeforeBraces: Attach
 DerivePointerAlignment: false

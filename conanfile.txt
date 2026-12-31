@@ -1,5 +1,6 @@
 [requires]
-gtest/1.18.0
+thread_pool/0.1.0@lesiayarm/stable
+system_info/0.1.0@lesiayarm/stable
 ftxui/6.1.9
 
 [generators]

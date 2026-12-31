@@ -6,7 +6,7 @@ An interactive terminal monitor written in C++23. Watch CPU, memory and disk usa
 
 ## Build and run
 
-You need macOS, a C++23 compiler and standard library with support for `std::jthread` and `std::format`, CMake 3.22+ and Conan 2. Run the monitor in an interactive terminal.
+You need macOS, a C++23 compiler and standard library with support for `std::jthread` and `std::format`, Git, CMake 3.22+ and Conan 2. Run the monitor in an interactive terminal.
 
 ```sh
 git clone https://github.com/lesiayarm/system-monitor.git
@@ -15,7 +15,14 @@ cd system-monitor
 ./build/proj_cpp
 ```
 
-The [build script](scripts/build.sh) detects a default Conan profile if needed, installs FTXUI and GoogleTest, and builds the project in Debug mode. For a release build, run `BUILD_TYPE=Release ./scripts/build.sh`.
+The [build script](scripts/build.sh) detects a default Conan profile if needed, exports the recipes from the libraries' tagged GitHub releases, and uses Conan to install both libraries and FTXUI. For a release build, run `BUILD_TYPE=Release ./scripts/build.sh`.
+
+| Conan requirement | Repository |
+| --- | --- |
+| `thread_pool/0.1.0@lesiayarm/stable` | [thread_pool](https://github.com/lesiayarm/thread_pool) |
+| `system_info/0.1.0@lesiayarm/stable` | [system_info](https://github.com/lesiayarm/system_info) |
+
+If the package recipes are already in your Conan cache or in a configured remote, run `CONAN_BOOTSTRAP=0 ./scripts/build.sh` to skip fetching the recipes from GitHub.
 
 ## Try it
 
@@ -53,7 +60,7 @@ Signals affect real processes. Check the PID before sending a signal. The monito
 
 ## How it works
 
-The [collector](src/collector.cpp) targets one snapshot per second. It submits one task per PID to a [fixed-size thread pool](thread_pool/include/thread_pool/thread_pool.h) and reads system metrics while the workers inspect processes through `libproc`. It collects the results through futures and skips processes that could not be read.
+The [collector](src/collector.cpp) targets one snapshot per second. It submits one task per PID to the fixed-size thread pool and reads system metrics while the workers inspect processes through `libproc`. It collects the results through futures and skips processes that could not be read.
 
 The [FTXUI interface](src/ui/ui.cpp) and collector share a pointer to the latest completed snapshot. The UI holds a mutex only long enough to copy that pointer, then sorts, filters and renders outside the lock. The collector can publish the next snapshot while the UI is still drawing the previous one.
 
@@ -63,19 +70,16 @@ System CPU usage comes from changes in Mach CPU tick counters. For each process,
 
 A newly observed process shows 0% until the next sample. The collector checks both PID and start time to avoid attributing CPU time to a different process that reused the same PID.
 
-## Tests
+## Publish to a Conan registry
 
-After building, run the [thread pool tests](unit_tests/thread_pool_test.cpp) with CTest.
-
-```sh
-ctest --test-dir build --output-on-failure
-```
-
-The tests cover task results, concurrent execution, exception propagation through futures, draining queued tasks on shutdown, repeated stop requests, submissions after shutdown and zero-worker construction.
-
-To run the same suite with AddressSanitizer and UndefinedBehaviorSanitizer enabled:
+Create a Conan 2 repository with write access, for example in Cloudsmith. Build each package from its tagged checkout using the instructions in the library's README. For the monitor's default Debug build, pass `-s build_type=Debug` to `conan create` for `system_info`. Add the registry URL and sign in with its API key. [Cloudsmith Conan setup](https://docs.cloudsmith.com/formats/conan-repository)
 
 ```sh
-./scripts/build.sh -DENABLE_SANITIZERS=ON
-ctest --test-dir build --output-on-failure
+conan remote add monitor-packages https://conan.cloudsmith.io/OWNER/REPOSITORY/
+conan remote login monitor-packages USERNAME
+conan upload 'thread_pool/0.1.0@lesiayarm/stable' -r monitor-packages --confirm
+conan upload 'system_info/0.1.0@lesiayarm/stable' -r monitor-packages --confirm
+conan list '*@lesiayarm/stable:*' -r monitor-packages
 ```
+
+Keep Conan Center enabled to resolve FTXUI and run `CONAN_BOOTSTRAP=0 ./scripts/build.sh` to use the configured remotes. Publishing to Conan Center itself requires a pull request to Conan Center Index. [Conan Center contribution guide](https://docs.conan.io/2/tutorial/conan_repositories/conan_center.html)
